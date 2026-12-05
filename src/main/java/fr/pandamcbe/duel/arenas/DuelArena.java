@@ -14,20 +14,19 @@ import fr.pandamcbe.mgapi.core.localmemory.DirtyManager;
 import fr.pandamcbe.mgapi.core.localmemory.MemAccountsManipulation;
 import fr.pandamcbe.mgapi.serverutilapi.enums_strings.AccountType;
 import fr.pandamcbe.mgapi.serverutilapi.enums_strings.AllNames;
+import net.luckperms.api.model.user.User;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class DuelArena extends TeamArena {
 
-    public DuelArena(String DuelMode, Location MiddleSpawnLoc, String name, Integer maxRounds, Integer maxPlayers, Integer minPlayers, Integer totalTeams) {
+    public DuelArena(String duelMode, Location MiddleSpawnLoc, String name, Integer maxRounds, Integer maxPlayers, Integer minPlayers, Integer totalTeams) {
 //        this.locations = new ArrayList<>();
-        this.mode = DuelMode;
+        this.mode = duelMode;
         this.name = name;
         this.maxRounds = maxRounds;
         this.spawnByTeam = new HashMap<>();
@@ -48,25 +47,21 @@ public class DuelArena extends TeamArena {
     private final MemAccountsManipulation memoryProvider = Main.getInstance().manipulation;
 //MLGRUSH ------------>
 
-    private void OnChangingRound(Arena arena, Team team) {
+    public void onSwitchingRound(Arena arena, Player winner) {
         DuelArenaManager arenaManager = Duel.getInstance().getArenaManager();
+        User user = Duel.getInstance().luckPerms.getPlayerAdapter(Player.class).getUser(winner);
 
-        for(UUID uuid : team.getUuidList()) {
-            Player winner = Bukkit.getPlayer(uuid);
-            winner.sendMessage("§7§l+ §d§l1 elo !");
-            winner.sendMessage("§7§l+ §6§l5 coins !");
-//            for (Entity entity : arena.getMiddlespawn().getWorld().getNearbyEntities(winner.getLocation(), 20, -10, 20)) {
-//                if (entity instanceof Item)
-//                    entity.remove();
-//            }
+        for (UUID uuid : arena.getAlluuids()) {
+            Player pls = Bukkit.getPlayer(uuid);
+            pls.sendMessage(arenaManager.getColor() + "§l" + arenaManager.getPrefix() + " > §r" + user.getCachedData().getMetaData().getPrefix() + " " + winner.getName() + " §3Remporte la manche !");
         }
         arenaManager.breakOrPlace(arena);
-
     }
 
-    public void nextRound(TeamArena teamArena, Team team) {
-        OnChangingRound(teamArena, team);
-        gameSessionManager.nextRoundTeam(duelArenaManager, Duel.getInstance().getArenas.getArenaList(), team, Duel.getInstance().mainMap, 5, 1);
+    public void prepareNextRound(TeamArena teamArena) {
+        int highestPointsAmount = (int) gameSessionManager.getHighestPointsTeam(teamArena.getTeams(), false);
+        List<Team> highestPointsTeam = teamArena.getTeams().stream().filter(team -> team.getPoints().equals(highestPointsAmount)).collect(Collectors.toList());
+        gameSessionManager.nextRoundTeam(duelArenaManager, teamArena, highestPointsTeam, Main.getInstance().localCacheManager, 5, 1);
         Duel.getInstance().getArenaManager().placingBedInTeamsLoc((DuelArena) teamArena);
     }
 
@@ -77,8 +72,8 @@ public class DuelArena extends TeamArena {
             for(UUID winnerUUID : team.getUuidList()) {
                 Player winner = Bukkit.getPlayer(winnerUUID);
 
-                StatsAccount statsAccount = (StatsAccount) memoryProvider.getStatsAccount(Duel.getInstance().mainMap, winnerUUID, AccountType.statsKey(serverName));
-                ProfilAccount profilAccount = (ProfilAccount) memoryProvider.getProfilAccount(Duel.getInstance().mainMap, winnerUUID, AccountType.PROFIL.getKeyPrefix());
+                StatsAccount statsAccount = (StatsAccount) memoryProvider.getStatsAccount(Main.getInstance().localCacheManager, winnerUUID, AccountType.statsKey(serverName));
+                ProfilAccount profilAccount = (ProfilAccount) memoryProvider.getProfilAccount(Main.getInstance().localCacheManager, winnerUUID, AccountType.PROFIL.getKeyPrefix());
                 profilAccount.setCoins(profilAccount.getCoins() + 10);
                 if (arena.getMode().equalsIgnoreCase(AllNames.MLGRUSH.getName())) {
                     statsAccount.setWins(statsAccount.getWins() + 1);
@@ -93,7 +88,7 @@ public class DuelArena extends TeamArena {
 
             for (UUID uuid : arena.getAlluuids()) {
                 Player pls = Bukkit.getPlayer(uuid);
-                pls.sendMessage("§a§lDuel > §l" + " §l§r" + team.getString() + " §b§lRemporte le duel ! §6§lGG");
+                pls.sendMessage(duelArenaManager.getColor()+"§lDuel > §l" + "§l§r" + team.getColor()+team.getString() + " §b§lRemporte le duel ! §6§lGG");
 //                pls.sendMessage("§a§lDuel > §l§3Une nouvelle partie va débuter dans 10s !");
             }
             gameSessionManager.checkWinCoreTeam(duelArenaManager, team, Duel.getInstance().getArenas.getArenaList());
@@ -101,7 +96,7 @@ public class DuelArena extends TeamArena {
     }
     
     public void eliminate(Player victim, List<Arena> list) {
-        StatsAccount statsAccount = (StatsAccount) memoryProvider.getStatsAccount(Duel.getInstance().mainMap, victim.getUniqueId(), AccountType.statsKey(serverName));
+        StatsAccount statsAccount = (StatsAccount) memoryProvider.getStatsAccount(Main.getInstance().localCacheManager, victim.getUniqueId(), AccountType.statsKey(serverName));
         statsAccount.setElos(statsAccount.getElos() - 1);
         dirtyManager.markDirty(victim.getUniqueId(), AccountType.statsKey(serverName), statsAccount);
         victim.sendMessage("§7§l- §d§l1 elo !");

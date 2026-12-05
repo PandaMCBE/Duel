@@ -31,10 +31,10 @@ public class PersonalScoreboard extends fr.pandamcbe.mgapi.serverutilapi.scorebo
         Team team = MGConstructorAPI.getInstance().getTeam();
         DuelArena arena = (DuelArena) arenaManager.getArenaByPlayer(player.getUniqueId(), Duel.getInstance().getArenas.getArenaList());
         Player opponent = MGConstructorAPI.getInstance().getGameManager().getOpponent(player.getUniqueId(), arena);
-        StatsAccount statsAccount = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Duel.getInstance().mainMap, player.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
-        ProfilAccount profilAccount = (ProfilAccount) Main.getInstance().manipulation.getProfilAccount(Duel.getInstance().mainMap, uuid, AccountType.PROFIL.getKeyPrefix());
-        Team pTeam = team.getTeamByPlayer(player, arena);
-        Team oTeam = team.getTeamByPlayer(opponent, arena);
+        StatsAccount statsAccount = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Main.getInstance().localCacheManager, player.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
+        ProfilAccount profilAccount = (ProfilAccount) Main.getInstance().manipulation.getProfilAccount(Main.getInstance().localCacheManager, uuid, AccountType.PROFIL.getKeyPrefix());
+        Team pTeam = team.getTeamByUUID(player.getUniqueId(), arena);
+        Team oTeam = team.getTeamByUUID(opponent.getUniqueId(), arena);
 
             if (!arena.getMode().equalsIgnoreCase(AllNames.MLGRUSH.getName())) {
                 this.objectiveSign.setLine(1, "§8§m----------------");
@@ -46,8 +46,8 @@ public class PersonalScoreboard extends fr.pandamcbe.mgapi.serverutilapi.scorebo
                 this.objectiveSign.setLine(7, ip);
             } else {
                 this.objectiveSign.setLine(1, "§8§m----------------");
-                this.objectiveSign.setLine(2, pTeam.getColor()+pTeam.getString() + " §7: §f" + pTeam.getPoints());
-                this.objectiveSign.setLine(3, oTeam.getColor()+oTeam.getString() + " §7: §f" + oTeam.getPoints());
+                this.objectiveSign.setLine(2, pTeam.getColor()+pTeam.getString() + " §7: §f" + arena.getWonRounds().get(pTeam));
+                this.objectiveSign.setLine(3, oTeam.getColor()+oTeam.getString() + " §7: §f" + arena.getWonRounds().get(oTeam));
                 this.objectiveSign.setLine(4, "§7Coins : §f" + profilAccount.getCoins());
                 this.objectiveSign.setLine(5, "§7Elos : §f" + statsAccount.getElos());
                 this.objectiveSign.setLine(6, "§7Kills : §f" + (statsAccount.getKills() + (statsAccount.getKillstreaks() * 5)));

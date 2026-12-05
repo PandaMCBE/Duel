@@ -32,27 +32,35 @@ public class DuelArenaManager extends ArenaManager {
     public void customJoinEvent(Player player) {
         gameSessionManager.clearStuffandHealth(player);
         List<Arena> arenaList = Duel.getInstance().getArenas.getArenaList();
-        DuelAccount duelAccount = (DuelAccount) Main.getInstance().manipulation.getAccountFromMemory(Duel.getInstance().mainMap, player.getUniqueId(), DuelAccount.class.getName());
+        DuelAccount duelAccount = (DuelAccount) Main.getInstance().manipulation.getAccountFromMemory(Main.getInstance().localCacheManager, player.getUniqueId(), DuelAccount.class.getName());
         if (duelAccount != null) {
             if (arenaManager.getArenaByPlayer(duelAccount.getPlayer1UUID(), arenaList) == null) {
                 arenaManager.lookForArena(this, arenaList, duelAccount.getGamemode(), duelAccount.getPlayer1UUID());
                 arenaManager.lookForArena(this, arenaList, duelAccount.getGamemode(), duelAccount.getPlayer2UUID());
-                Main.getInstance().manipulation.sendAccountToMemory(Duel.getInstance().mainMap, duelAccount.getPlayer2UUID(), duelAccount, DuelAccount.class.getName());
+                Main.getInstance().manipulation.sendAccountToMemory(Main.getInstance().localCacheManager, duelAccount.getPlayer2UUID(), duelAccount, DuelAccount.class.getName());
             }
         }
     }
 
     @Override
     public void startCountDown(Arena arena) {
-        System.out.println("CountDown called");
-        arena.getAlluuids().forEach(uuid -> arena.getWonRounds().put(uuid, 0));
+        if(arena.getWonRounds().isEmpty()) {
+            for(UUID uuids : arena.getAlluuids()) {
+                System.out.println("CountDown called");
+                arena.getWonRounds().put(MGConstructorAPI.getInstance().getTeam().getTeamByUUID(uuids, (DuelArena) arena), 0);
+            }
+        }
         DuelsRunnable start = new DuelsRunnable((DuelArena) arena, Duel.getInstance());
-        start.runTaskTimer(Duel.getInstance(), 0, 20);
+        start.runTaskTimer(Duel.getInstance(), 20 * 2, 20);
     }
 
     @Override
     public String getPrefix(){
-        return "§a§lDuel";
+        return "§lDuel";
+    }
+    @Override
+    public ChatColor getColor(){
+        return ChatColor.GREEN;
     }
 
     public UUID findOpponent(DuelAccount duelAccount, Player p){
@@ -111,7 +119,7 @@ public class DuelArenaManager extends ArenaManager {
 
     public void playerQuits(Arena arena, Player player){
         List<Arena> arenaList = Duel.getInstance().getArenas.getArenaList();
-        whenPlayerDisconnects(player, arena, arenaList);
+        whenPlayerDisconnects(this, player, arena, arenaList);
     }
 
     public void breakOrPlace(Arena arena) {

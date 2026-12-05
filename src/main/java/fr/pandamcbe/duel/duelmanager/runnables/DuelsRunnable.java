@@ -4,6 +4,7 @@ import fr.pandamcbe.duel.Duel;
 import fr.pandamcbe.duel.arenas.DuelArena;
 import fr.pandamcbe.duel.duelmanager.GiveKitsUtils;
 import fr.pandamcbe.duel.scoreboards.samaboardsclasses.PersonalScoreboard;
+import fr.pandamcbe.mGConstructorAPI.MGConstructorAPI;
 import fr.pandamcbe.mGConstructorAPI.managers.CountDownsManager;
 import fr.pandamcbe.mGConstructorAPI.managers.GameSessionManager;
 import org.bukkit.Bukkit;
@@ -40,6 +41,7 @@ public class DuelsRunnable extends BukkitRunnable {
                     gameSessionManager.teleport(arena);
                     for (UUID uuid : arena.getAlluuids()) {
                         Player p = Bukkit.getPlayer(uuid);
+                        System.out.println(arena.getWonRounds().get(MGConstructorAPI.getInstance().team.getTeamByUUID(p.getUniqueId(), arena)));
                         Duel.getInstance().getScoreboardManager().onLogin(new PersonalScoreboard(p), p);
                         gameSessionManager.clearStuffandHealth(p);
                         p.setGameMode(GameMode.SURVIVAL);
@@ -53,8 +55,8 @@ public class DuelsRunnable extends BukkitRunnable {
                         p.sendMessage("§b§lGO!!");
                         p.playSound(p.getLocation(), Sound.NOTE_PLING, 1.0f, 1.0f);
                         new GiveKitsUtils(arena, p);
-                        p.updateInventory();
                         Duel.getInstance().frozens.remove(p);
+                        p.updateInventory();
                     }
                     System.out.println("Arena-Name : "+arena.getName());
                 }

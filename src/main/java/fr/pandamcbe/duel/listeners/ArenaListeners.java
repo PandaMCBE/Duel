@@ -14,6 +14,7 @@ import fr.pandamcbe.mgapi.serverutilapi.enums_strings.AllNames;
 import net.luckperms.api.model.user.User;
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -105,9 +106,7 @@ public class ArenaListeners implements Listener {
         Block block = event.getBlock();
         if (p.getGameMode() == GameMode.CREATIVE)
             return;
-        event.setCancelled(true);
         DuelArena arena = (DuelArena) arenaManager.getArenaByPlayer(p.getUniqueId(), arenaList);
-        Team playerTeam = team.getTeamByPlayer(p, arena);
         AllNames allNames = AllNames.fromName(arena.getMode());
         if(allNames != null) {
             switch (allNames) {
@@ -115,31 +114,54 @@ public class ArenaListeners implements Listener {
                     break;
                 case MLGRUSH:
                     if (block.getType().equals(Material.BED_BLOCK)) {
-                        if (team.getTeamByPlayer(p, arena).getColor().equals(ChatColor.BLUE)) {
+                        if (team.getTeamByUUID(p.getUniqueId(), arena).getColor().equals(ChatColor.BLUE)) {
+                            Team blue = team.getTeamByUUID(p.getUniqueId(), arena);
 //                            System.out.println("Block destroyed : "+block.getLocation() + " | goal block : "+ arena.getGoalByTeam().get(ChatColor.RED));
-
                             if (block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.RED)) || block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.RED).clone().add(0, 0, -1))) {
-                                arena.nextRound(arena, playerTeam);
-                            } else {
                                 event.setCancelled(true);
+                                block.setType(Material.AIR);
+                                if(block.getRelative(BlockFace.NORTH).getType() != Material.AIR) {
+                                    block.getRelative(BlockFace.NORTH).setType(Material.AIR);
+                                } else {
+                                    block.getRelative(BlockFace.SOUTH).setType(Material.AIR);
+                                }
+                                blue.setPoints(1);
+//                                System.out.println(blue.getPoints());
+                                arena.prepareNextRound(arena);
+                                blue.setPoints(0);
                             }
+//                            else {
+//                                event.setCancelled(true);
+//                            }
                         }
-                        if (team.getTeamByPlayer(p, arena).getColor().equals(ChatColor.RED)) {
+                        if (team.getTeamByUUID(p.getUniqueId(), arena).getColor().equals(ChatColor.RED)) {
+                            Team red = team.getTeamByUUID(p.getUniqueId(), arena);
 
                             if (block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.BLUE)) || block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.BLUE).clone().add(0, 0, 1))) {
-
-                                arena.nextRound(arena, playerTeam);
-                            } else {
                                 event.setCancelled(true);
+                                block.setType(Material.AIR);
+                                if(block.getRelative(BlockFace.NORTH).getType() != Material.AIR) {
+                                    block.getRelative(BlockFace.NORTH).setType(Material.AIR);
+                                } else {
+                                    block.getRelative(BlockFace.SOUTH).setType(Material.AIR);
+                                }
+
+                                red.setPoints(1);
+//                                System.out.println(red.getPoints());
+                                arena.prepareNextRound(arena);
+                                red.setPoints(0);
                             }
+//                            else {
+//                                event.setCancelled(true);
+//                            }
                         }
+
                     } else {
                         if (block.getType() == Material.SANDSTONE && block.getData() != 2 ||block.getType() != Material.SANDSTONE) {
                             event.setCancelled(true);
                         }
                     }
-//                    block.setType(Material.AIR);
-                    recentBreaks.add(event.getBlock().getLocation());
+//                    recentBreaks.add(event.getBlock().getLocation());
 
                     break;
                 case SG:
@@ -261,7 +283,7 @@ public class ArenaListeners implements Listener {
             }
             if (Killer != null) {
                 DuelArena arena = (DuelArena) arenaManager.getArenaByPlayer(Killer.getUniqueId(), arenaList);
-                Team killerTeam = team.getTeamByPlayer(Killer, arena);
+                Team killerTeam = team.getTeamByUUID(Killer.getUniqueId(), arena);
                 User user1 = Duel.getInstance().luckPerms.getPlayerAdapter(Player.class).getUser(victim);
 
                 User user2 = Duel.getInstance().luckPerms.getPlayerAdapter(Player.class).getUser(Killer);
@@ -270,17 +292,17 @@ public class ArenaListeners implements Listener {
                 System.out.println(arena.getMode());
                 if (!arena.getMode().equalsIgnoreCase(AllNames.MLGRUSH.getName())) {
                     System.out.println("eliminate and win");
-                    arena.eliminate(victim, arenaList);
-                    arena.customWinEvent(killerTeam);
 
-                    StatsAccount statsAccount = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Duel.getInstance().mainMap, Killer.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
+                    StatsAccount statsAccount = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Main.getInstance().localCacheManager, Killer.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
                     Main.getInstance().gameMechanics.applyKillStreak(statsAccount, Killer, "§a§lDuel > §l");
 
-                    StatsAccount statsAccount2 = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Duel.getInstance().mainMap, victim.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
+                    StatsAccount statsAccount2 = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Main.getInstance().localCacheManager, victim.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
                     if (statsAccount2.getKillstreaks() > 1) {
                         victim.sendMessage("§c§lVous avez perdu vos KillStreaks!");
                         statsAccount2.setKillstreaks(0);
                     }
+                    arena.eliminate(victim, arenaList);
+                    arena.customWinEvent(killerTeam);
                     //MLGRUSH
                 } else gameSessionManager.onDeath(arenaManager, arena, GameMode.SURVIVAL, 2, 0, victim);
 

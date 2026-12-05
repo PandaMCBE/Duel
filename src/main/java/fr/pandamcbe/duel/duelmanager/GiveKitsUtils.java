@@ -88,13 +88,13 @@ public class GiveKitsUtils {
                     ItemStack bottes2 = new ItemBuilder(Material.LEATHER_BOOTS).setLeatherArmorColor(Color.BLUE).makeUnbreakable().toItemStack();
 
                     Team team = MGConstructorAPI.getInstance().getTeam();
-                    if (team.getTeamByPlayer(pls, arena).getColor().equals(ChatColor.RED)) {
+                    if (team.getTeamByUUID(pls.getUniqueId(), arena).getColor().equals(ChatColor.RED)) {
                         pls.getInventory().setHelmet(casque);
                         pls.getInventory().setChestplate(plastron);
                         pls.getInventory().setLeggings(jambieres);
                         pls.getInventory().setBoots(bottes);
                     }
-                    if (team.getTeamByPlayer(pls, arena).getColor().equals(ChatColor.BLUE)) {
+                    if (team.getTeamByUUID(pls.getUniqueId(), arena).getColor().equals(ChatColor.BLUE)) {
                         pls.getInventory().setHelmet(casque2);
                         pls.getInventory().setChestplate(plastron2);
                         pls.getInventory().setLeggings(jambieres2);

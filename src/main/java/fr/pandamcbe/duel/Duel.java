@@ -25,7 +25,6 @@ public class Duel extends JavaPlugin {
     public getArenas getArenas;
 //    public List<Arena> SGarenas = new ArrayList<>();public List<Arena> BUHCarenas = new ArrayList<>();public List<Arena> SUMOarenas = new ArrayList<>();public List<Arena> MLGRarenas = new ArrayList<>();
     public Set<Player> frozens = new HashSet<>();
-    public Map<UUID, Map<String, Object>> mainMap;
 
     private ScheduledExecutorService executorMonoThread;
     private ScheduledExecutorService scheduledExecutorService;
@@ -37,9 +36,11 @@ public class Duel extends JavaPlugin {
     public ScheduledExecutorService getScheduledExecutorService() {
         return scheduledExecutorService;
     }
+    @Override
     public void onEnable() {
         instance = this;
         System.out.println("§2[DEBUG] Duel chargé !");
+        new RedisSubCatch().subChannels();
 
         arenaManager = new DuelArenaManager();
         getArenas = new getArenas();
@@ -60,13 +61,8 @@ public class Duel extends JavaPlugin {
             luckPerms = provider.getProvider();
         }
 
-        mainMap = new HashMap<>();
-
-        new RedisSubCatch().subChannels();
-
-
     }
-
+    @Override
     public void onDisable(){
         this.scoreboardManager.onDisable();
     }
