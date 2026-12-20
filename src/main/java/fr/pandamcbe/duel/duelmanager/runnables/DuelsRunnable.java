@@ -2,9 +2,9 @@ package fr.pandamcbe.duel.duelmanager.runnables;
 
 import fr.pandamcbe.duel.Duel;
 import fr.pandamcbe.duel.arenas.DuelArena;
+import fr.pandamcbe.duel.arenas.DuelArenaManager;
 import fr.pandamcbe.duel.duelmanager.GiveKitsUtils;
 import fr.pandamcbe.duel.scoreboards.samaboardsclasses.PersonalScoreboard;
-import fr.pandamcbe.mGConstructorAPI.MGConstructorAPI;
 import fr.pandamcbe.mGConstructorAPI.managers.CountDownsManager;
 import fr.pandamcbe.mGConstructorAPI.managers.GameSessionManager;
 import org.bukkit.Bukkit;
@@ -26,6 +26,7 @@ public class DuelsRunnable extends BukkitRunnable {
     private final DuelArena arena;
     private final Duel duel;
     private final GameSessionManager gameSessionManager = new GameSessionManager();
+    private final DuelArenaManager duelArenaManager = new DuelArenaManager();
     public DuelsRunnable(DuelArena arena, Duel main){
         this.arena = arena;
         duel = main;
@@ -34,14 +35,13 @@ public class DuelsRunnable extends BukkitRunnable {
     @Override
     public void run() {
 
-            new CountDownsManager(arena, duel.getArenaManager()).runNewRound(this, timer, Sound.CLICK, Sound.NOTE_PLING);
+            new CountDownsManager(arena, duelArenaManager).runNewRound(this, timer, Sound.CLICK, Sound.NOTE_PLING);
 
 //            if(timer != 0) Bukkit.getScheduler().runTask(Duel.getInstance(), ()->ArenaManager.Teleport(GameArena));
                 if(timer == 5) {
                     gameSessionManager.teleport(arena);
                     for (UUID uuid : arena.getAlluuids()) {
                         Player p = Bukkit.getPlayer(uuid);
-                        System.out.println(arena.getWonRounds().get(MGConstructorAPI.getInstance().team.getTeamByUUID(p.getUniqueId(), arena)));
                         Duel.getInstance().getScoreboardManager().onLogin(new PersonalScoreboard(p), p);
                         gameSessionManager.clearStuffandHealth(p);
                         p.setGameMode(GameMode.SURVIVAL);
@@ -49,7 +49,7 @@ public class DuelsRunnable extends BukkitRunnable {
                         p.sendTitle("§6§lLancement dans:", "§c§l5");
                     }
                 } else if (timer == 0) {
-                    Duel.getInstance().getArenaManager().placingBedInTeamsLoc(arena);
+                    duelArenaManager.placingBedInTeamsLoc(arena);
                     for (UUID uuid : arena.getAlluuids()) {
                         Player p = Bukkit.getPlayer(uuid);
                         p.sendMessage("§b§lGO!!");

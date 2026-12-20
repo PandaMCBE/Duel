@@ -55,7 +55,6 @@ public class DuelArena extends TeamArena {
             Player pls = Bukkit.getPlayer(uuid);
             pls.sendMessage(arenaManager.getColor() + "§l" + arenaManager.getPrefix() + " > §r" + user.getCachedData().getMetaData().getPrefix() + " " + winner.getName() + " §3Remporte la manche !");
         }
-        arenaManager.breakOrPlace(arena);
     }
 
     public void prepareNextRound(TeamArena teamArena) {
@@ -63,6 +62,7 @@ public class DuelArena extends TeamArena {
         List<Team> highestPointsTeam = teamArena.getTeams().stream().filter(team -> team.getPoints().equals(highestPointsAmount)).collect(Collectors.toList());
         gameSessionManager.nextRoundTeam(duelArenaManager, teamArena, highestPointsTeam, Main.getInstance().localCacheManager, 5, 1);
         Duel.getInstance().getArenaManager().placingBedInTeamsLoc((DuelArena) teamArena);
+        duelArenaManager.breakOrPlace(teamArena);
     }
 
     public void customWinEvent(Object o) {
@@ -71,28 +71,37 @@ public class DuelArena extends TeamArena {
         if (arena.getAlluuids().size() == 2) {
             for(UUID winnerUUID : team.getUuidList()) {
                 Player winner = Bukkit.getPlayer(winnerUUID);
+                StatsAccount fastStats = Duel.getInstance().gameSessionStats.get(winnerUUID);
+                fastStats.setKills(fastStats.getKills() + 1);
+                Main.getInstance().gameMechanics.applyKillStreak(fastStats, winner, "§a§lDuel > §l");
 
-                StatsAccount statsAccount = (StatsAccount) memoryProvider.getStatsAccount(Main.getInstance().localCacheManager, winnerUUID, AccountType.statsKey(serverName));
-                ProfilAccount profilAccount = (ProfilAccount) memoryProvider.getProfilAccount(Main.getInstance().localCacheManager, winnerUUID, AccountType.PROFIL.getKeyPrefix());
-                profilAccount.setCoins(profilAccount.getCoins() + 10);
-                if (arena.getMode().equalsIgnoreCase(AllNames.MLGRUSH.getName())) {
-                    statsAccount.setWins(statsAccount.getWins() + 1);
-                } else statsAccount.setKills(statsAccount.getKills() + 1);
-                statsAccount.setElos(statsAccount.getElos() + 2);
-                dirtyManager.markDirty(winnerUUID, AccountType.statsKey(serverName),statsAccount);
-                dirtyManager.markDirty(winnerUUID, AccountType.PROFIL.getKeyPrefix(), profilAccount);
-                winner.sendMessage("§7§l+ §d§l2 elos !");
-                winner.sendMessage("§7§l+ §b§l1 win !");
-                winner.sendMessage("§7§l+ §6§l10 coins !");
+                applyStatsWinner(arena, winner, 10, 1, 1, 2);
+
             }
 
             for (UUID uuid : arena.getAlluuids()) {
                 Player pls = Bukkit.getPlayer(uuid);
-                pls.sendMessage(duelArenaManager.getColor()+"§lDuel > §l" + "§l§r" + team.getColor()+team.getString() + " §b§lRemporte le duel ! §6§lGG");
+                pls.sendMessage(duelArenaManager.getColor()+ "§lDuel > §l" + "§l§r" + team.getColor()+team.getString() + " §b§lRemporte le duel ! §6§lGG");
 //                pls.sendMessage("§a§lDuel > §l§3Une nouvelle partie va débuter dans 10s !");
             }
             gameSessionManager.checkWinCoreTeam(duelArenaManager, team, Duel.getInstance().getArenas.getArenaList());
         }
+    }
+
+    public void applyStatsWinner(DuelArena arena, Player winner, int coins, int wins, int kills, int elos){
+        StatsAccount statsAccount = (StatsAccount) memoryProvider.getStatsAccount(Main.getInstance().localCacheManager, winner.getUniqueId(), AccountType.statsKey(serverName));
+        ProfilAccount profilAccount = (ProfilAccount) memoryProvider.getProfilAccount(Main.getInstance().localCacheManager, winner.getUniqueId(), AccountType.PROFIL.getKeyPrefix());
+        profilAccount.setCoins(profilAccount.getCoins() + coins);
+        if (arena.getMode().equalsIgnoreCase(AllNames.MLGRUSH.getName())) {
+            statsAccount.setWins(statsAccount.getWins() + wins);
+            winner.sendMessage("§7§l+ §b§l"+wins+" win !");
+        } else statsAccount.setKills(statsAccount.getKills() + kills);
+        statsAccount.setElos(statsAccount.getElos() + elos);
+        statsAccount.setKillstreaks(statsAccount.getKillstreaks() + Duel.getInstance().gameSessionStats.get(winner.getUniqueId()).getKillstreaks());
+        dirtyManager.markDirty(winner.getUniqueId(), AccountType.statsKey(serverName),statsAccount);
+        dirtyManager.markDirty(winner.getUniqueId(), AccountType.PROFIL.getKeyPrefix(), profilAccount);
+        winner.sendMessage("§7§l+ §d§l"+elos+" elos !");
+        winner.sendMessage("§7§l+ §6§l"+coins+" coins !");
     }
     
     public void eliminate(Player victim, List<Arena> list) {

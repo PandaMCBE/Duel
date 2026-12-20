@@ -29,9 +29,9 @@ public class GameJoinListener implements Listener {
         MemAccountsManipulation memAccountsManipulation = Main.getInstance().manipulation;
         memAccountsManipulation.getShopAccounts(Main.getInstance().localCacheManager, p.getUniqueId(), AccountType.CJFFAKITS.getKeyPrefix(), AccountType.COSMEWORN.getKeyPrefix());
         memAccountsManipulation.getProfilAccount(Main.getInstance().localCacheManager, p.getUniqueId(), AccountType.PROFIL.getKeyPrefix());
-        StatsAccount statsAccount = (StatsAccount) memAccountsManipulation.getStatsAccount(Main.getInstance().localCacheManager, p.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
-        statsAccount.setKills(0);
-        statsAccount.setKillstreaks(0);
+        memAccountsManipulation.getStatsAccount(Main.getInstance().localCacheManager, p.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
+        Duel.getInstance().gameSessionStats.putIfAbsent(p.getUniqueId(), new StatsAccount(0, 0));
+
 
         Duel.getInstance().arenaManager.customJoinEvent(p); //Appel de la méthode onPlayersJoin de ArenaManager sur le joueur qui se connecte
 
@@ -52,6 +52,7 @@ public class GameJoinListener implements Listener {
         // pour l'arène ou le reste des joueurs s'y trouvant
 
 //        new DirtyManager().forceSave(Main.getInstance().localCacheManager, leaver.getUniqueId());
+        Duel.getInstance().gameSessionStats.remove(leaver.getUniqueId());
         Main.getInstance().manipulation.deleteAccount(leaver.getUniqueId(), Main.getInstance().localCacheManager);
     }
 }

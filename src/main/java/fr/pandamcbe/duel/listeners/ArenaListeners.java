@@ -8,13 +8,10 @@ import fr.pandamcbe.mGConstructorAPI.MGConstructorAPI;
 import fr.pandamcbe.mGConstructorAPI.Team;
 import fr.pandamcbe.mGConstructorAPI.arenas.Arena;
 import fr.pandamcbe.mGConstructorAPI.managers.GameSessionManager;
-import fr.pandamcbe.mgapi.Main;
-import fr.pandamcbe.mgapi.serverutilapi.enums_strings.AccountType;
 import fr.pandamcbe.mgapi.serverutilapi.enums_strings.AllNames;
 import net.luckperms.api.model.user.User;
 import org.bukkit.*;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -30,6 +27,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.weather.WeatherChangeEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.material.Bed;
 
 import java.util.HashSet;
 import java.util.List;
@@ -114,47 +112,40 @@ public class ArenaListeners implements Listener {
                     break;
                 case MLGRUSH:
                     if (block.getType().equals(Material.BED_BLOCK)) {
+                        event.setCancelled(true);
+
                         if (team.getTeamByUUID(p.getUniqueId(), arena).getColor().equals(ChatColor.BLUE)) {
                             Team blue = team.getTeamByUUID(p.getUniqueId(), arena);
-//                            System.out.println("Block destroyed : "+block.getLocation() + " | goal block : "+ arena.getGoalByTeam().get(ChatColor.RED));
                             if (block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.RED)) || block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.RED).clone().add(0, 0, -1))) {
-                                event.setCancelled(true);
-                                block.setType(Material.AIR);
-                                if(block.getRelative(BlockFace.NORTH).getType() != Material.AIR) {
-                                    block.getRelative(BlockFace.NORTH).setType(Material.AIR);
-                                } else {
-                                    block.getRelative(BlockFace.SOUTH).setType(Material.AIR);
+                                Block other = getOtherHalf(block);
+
+                                block.setTypeId(0, false);
+                                if (other != null) {
+                                    other.setTypeId(0, false);
                                 }
+//
                                 blue.setPoints(1);
-//                                System.out.println(blue.getPoints());
                                 arena.prepareNextRound(arena);
                                 blue.setPoints(0);
                             }
-//                            else {
-//                                event.setCancelled(true);
-//                            }
                         }
+
                         if (team.getTeamByUUID(p.getUniqueId(), arena).getColor().equals(ChatColor.RED)) {
                             Team red = team.getTeamByUUID(p.getUniqueId(), arena);
-
                             if (block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.BLUE)) || block.getLocation().equals(arena.getGoalByTeam().get(ChatColor.BLUE).clone().add(0, 0, 1))) {
-                                event.setCancelled(true);
-                                block.setType(Material.AIR);
-                                if(block.getRelative(BlockFace.NORTH).getType() != Material.AIR) {
-                                    block.getRelative(BlockFace.NORTH).setType(Material.AIR);
-                                } else {
-                                    block.getRelative(BlockFace.SOUTH).setType(Material.AIR);
-                                }
+                                Block other = getOtherHalf(block);
 
+                                block.setTypeId(0, false);
+                                if (other != null) {
+                                    other.setTypeId(0, false);
+                                }
                                 red.setPoints(1);
-//                                System.out.println(red.getPoints());
                                 arena.prepareNextRound(arena);
                                 red.setPoints(0);
                             }
-//                            else {
-//                                event.setCancelled(true);
-//                            }
+
                         }
+
 
                     } else {
                         if (block.getType() == Material.SANDSTONE && block.getData() != 2 ||block.getType() != Material.SANDSTONE) {
@@ -172,7 +163,14 @@ public class ArenaListeners implements Listener {
             }
         }
     }
-
+    private Block getOtherHalf(Block block) {
+        Bed bed = (Bed) block.getState().getData();
+        if (bed.isHeadOfBed()) {
+            return block.getRelative(bed.getFacing().getOppositeFace());
+        } else {
+            return block.getRelative(bed.getFacing());
+        }
+    }
     @EventHandler
     public void onItemSpawn(ItemSpawnEvent event) {
         Location loc = event.getLocation().getBlock().getLocation();
@@ -291,16 +289,13 @@ public class ArenaListeners implements Listener {
                 //GLOBAL
                 System.out.println(arena.getMode());
                 if (!arena.getMode().equalsIgnoreCase(AllNames.MLGRUSH.getName())) {
-                    System.out.println("eliminate and win");
 
-                    StatsAccount statsAccount = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Main.getInstance().localCacheManager, Killer.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
-                    Main.getInstance().gameMechanics.applyKillStreak(statsAccount, Killer, "§a§lDuel > §l");
-
-                    StatsAccount statsAccount2 = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Main.getInstance().localCacheManager, victim.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
-                    if (statsAccount2.getKillstreaks() > 1) {
+                    StatsAccount statsAccount = Duel.getInstance().gameSessionStats.get(victim.getUniqueId());
+                    if (statsAccount.getKillstreaks() > 1) {
                         victim.sendMessage("§c§lVous avez perdu vos KillStreaks!");
-                        statsAccount2.setKillstreaks(0);
+                        statsAccount.setKillstreaks(0);
                     }
+                    victim.spigot().respawn();
                     arena.eliminate(victim, arenaList);
                     arena.customWinEvent(killerTeam);
                     //MLGRUSH
@@ -308,7 +303,6 @@ public class ArenaListeners implements Listener {
 
                 Bukkit.broadcastMessage("§a§lDuel > §l" + user1.getCachedData().getMetaData().getPrefix() + " §l§r" + victim.getName() + "§6§l s'est fait retourné par §r§l" + user2.getCachedData().getMetaData().getPrefix() + " §l" + Killer.getName());
             }
-            victim.spigot().respawn();
         }
     }
 }

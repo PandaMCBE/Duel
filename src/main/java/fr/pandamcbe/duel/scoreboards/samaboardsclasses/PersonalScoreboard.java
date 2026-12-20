@@ -31,7 +31,7 @@ public class PersonalScoreboard extends fr.pandamcbe.mgapi.serverutilapi.scorebo
         Team team = MGConstructorAPI.getInstance().getTeam();
         DuelArena arena = (DuelArena) arenaManager.getArenaByPlayer(player.getUniqueId(), Duel.getInstance().getArenas.getArenaList());
         Player opponent = MGConstructorAPI.getInstance().getGameManager().getOpponent(player.getUniqueId(), arena);
-        StatsAccount statsAccount = (StatsAccount) Main.getInstance().manipulation.getStatsAccount(Main.getInstance().localCacheManager, player.getUniqueId(), AccountType.statsKey(AllNames.DUELS.getName()));
+        StatsAccount statsAccount = Duel.getInstance().gameSessionStats.get(player.getUniqueId());
         ProfilAccount profilAccount = (ProfilAccount) Main.getInstance().manipulation.getProfilAccount(Main.getInstance().localCacheManager, uuid, AccountType.PROFIL.getKeyPrefix());
         Team pTeam = team.getTeamByUUID(player.getUniqueId(), arena);
         Team oTeam = team.getTeamByUUID(opponent.getUniqueId(), arena);

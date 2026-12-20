@@ -1,6 +1,7 @@
 package fr.pandamcbe.duel;
 
 
+import fr.pandamcbe.commons.StatsAccount;
 import fr.pandamcbe.duel.arenas.DuelArenaManager;
 import fr.pandamcbe.duel.arenas.getArenas;
 import fr.pandamcbe.duel.listeners.ArenaListeners;
@@ -25,7 +26,7 @@ public class Duel extends JavaPlugin {
     public getArenas getArenas;
 //    public List<Arena> SGarenas = new ArrayList<>();public List<Arena> BUHCarenas = new ArrayList<>();public List<Arena> SUMOarenas = new ArrayList<>();public List<Arena> MLGRarenas = new ArrayList<>();
     public Set<Player> frozens = new HashSet<>();
-
+    public Map<UUID, StatsAccount> gameSessionStats;
     private ScheduledExecutorService executorMonoThread;
     private ScheduledExecutorService scheduledExecutorService;
     private ScoreboardManager scoreboardManager;
@@ -44,7 +45,7 @@ public class Duel extends JavaPlugin {
 
         arenaManager = new DuelArenaManager();
         getArenas = new getArenas();
-
+        gameSessionStats = new HashMap<>();
         getServer().getPluginManager().registerEvents(new ArenaListeners(), this);
         getServer().getPluginManager().registerEvents(new GameJoinListener(), this);
         getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
